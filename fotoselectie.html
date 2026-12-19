@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fotoselectie bruiloft</title>
+<meta name="claude:search" content="Een fototool om uit een map met honderden trouwfoto's de beste te kiezen en ze in de juiste volgorde te zetten. Je opent een map, beoordeelt elke foto met ja, misschien of nee, sleept de gekozen foto's in volgorde en slaat ze genummerd op of downloadt ze als zip. Donkere lichtbak-stijl zoals een culling-programma voor fotografen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#16111a;--panel:#211a25;--panel2:#2b2230;--line:#3b3040;--ink:#f4ede9;--mut:#ad9fab;--rose:#f28fa8;--gold:#e8c46c;--no:#6d6270;--ok:#f28fa8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:10px;min-height:44px;padding:0 16px}
+button:hover{border-color:var(--mut)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.pri{background:var(--rose);color:#2a0d16;border-color:var(--rose);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+input[type=number]{width:5.2em;min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 10px;font-size:16px}
+select{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 10px;font-size:16px}
+h1,h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4vw,44px)}
+h2{font-size:clamp(26px,3vw,36px)}
+.wrap{padding-inline:max(16px,3vw)}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding-block:18px 0}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.sub{color:var(--mut);font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.meter{margin-top:16px}
+.mline{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
+.big{font-family:"Cormorant Garamond",Georgia,serif;font-size:48px;font-weight:700;line-height:1}
+.mstat{color:var(--mut);font-size:15px}
+.mstat b{color:var(--ink);font-weight:600}
+.verdict{font-weight:600}
+.track{position:relative;height:14px;background:var(--panel2);border-radius:7px;margin-top:10px;overflow:hidden}
+.zone{position:absolute;top:0;bottom:0;background:#e8c46c33;border-inline:2px solid var(--gold)}
+.fill{position:absolute;top:0;bottom:0;left:0;background:var(--rose);border-radius:7px;transition:width .2s}
+.fill.maybe{background:#e8c46c88;border-radius:0}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mut);margin-top:6px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+nav.tabs{display:flex;gap:4px;margin-top:16px;overflow-x:auto}
+nav.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mut);font-weight:600;padding:0 14px;flex:none}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--rose)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border-radius:999px;min-height:40px;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.spacer{flex:1}
+.hint{color:var(--mut);font-size:14px}
+kbd{font:600 12px Inter,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--panel2)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;padding-bottom:60px}
+.card{position:relative;margin:0;background:var(--panel);border:2px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card.keep{border-color:var(--rose)}
+.card.maybe{border-color:var(--gold)}
+.card.no{opacity:.4}
+.card.no:hover{opacity:.8}
+.ph{display:block;padding:0;border:0;border-radius:0;background:#0d0a0f;aspect-ratio:3/2;width:100%;min-height:0}
+.ph img{width:100%;height:100%;object-fit:contain;display:block}
+.ph .ph-txt{display:grid;place-items:center;height:100%;font-size:13px;color:var(--mut);padding:8px;text-align:center}
+.cap{display:flex;align-items:center;gap:4px;padding:6px}
+.cap .n{flex:1;font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:4px}
+.sb{min-height:36px;min-width:36px;padding:0;border-radius:8px;display:grid;place-items:center;background:transparent}
+.sb svg{width:18px;height:18px}
+.sb.on.k{background:var(--rose);border-color:var(--rose);color:#2a0d16}
+.sb.on.m{background:var(--gold);border-color:var(--gold);color:#2a210a}
+.sb.on.x{background:var(--no);border-color:var(--no)}
+.num{position:absolute;top:8px;left:8px;background:var(--rose);color:#2a0d16;font-weight:700;font-size:14px;border-radius:8px;padding:2px 8px;pointer-events:none}
+.badge{position:absolute;top:8px;right:8px;font-size:12px;font-weight:600;border-radius:6px;padding:1px 7px;pointer-events:none}
+.badge.maybe{background:var(--gold);color:#2a210a}
+.card.drag{opacity:.3}
+.card.before{box-shadow:-6px 0 0 -1px var(--gold)}
+.card.after{box-shadow:6px 0 0 -1px var(--gold)}
+.ocap{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px}
+.ocap .n{flex:1 1 100%;padding-left:4px;font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ocap input{width:3.6em;min-height:36px;font-size:16px;padding:0 6px}
+.card[draggable=true] .ph{cursor:grab}
+/* empty */
+.empty{min-height:calc(100% - 0px);display:grid;place-items:center;padding:40px max(16px,4vw)}
+.drop{width:min(760px,100%);border:2px dashed var(--line);border-radius:20px;padding:clamp(24px,5vw,56px);text-align:center;background:var(--panel)}
+.drop.over{border-color:var(--rose);background:#f28fa814}
+.drop p{color:var(--mut);max-width:56ch;margin:12px auto 24px}
+.drop .acts{justify-content:center}
+.rings{width:120px;height:72px;margin:0 auto 18px;display:block}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:28px;text-align:left}
+.steps div{background:var(--panel2);border-radius:12px;padding:14px;font-size:14px;color:var(--mut)}
+.steps b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+/* lightbox */
+#lb{position:fixed;inset:0;background:#0b080d;display:none;flex-direction:column;z-index:20}
+#lb.open{display:flex}
+.lbt{display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap}
+.lbt .n{flex:1;color:var(--mut);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stage{flex:1;position:relative;display:grid;place-items:center;min-height:0;padding:0 64px}
+.stage img{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px;border:3px solid transparent}
+.stage img.keep{border-color:var(--rose)}
+.stage img.maybe{border-color:var(--gold)}
+.stage img.no{opacity:.45}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:72px;padding:0;background:#0006;border-color:#0000}
+.nav.p{left:8px}.nav.n2{right:8px}
+.nav svg{width:24px;height:24px}
+.lbb{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:12px 16px 18px}
+.lbb button{min-width:120px;display:flex;align-items:center;justify-content:center;gap:8px}
+.lbb button svg{width:18px;height:18px}
+.lbb button.on.k{background:var(--rose);color:#2a0d16;border-color:var(--rose)}
+.lbb button.on.m{background:var(--gold);color:#2a210a;border-color:var(--gold)}
+.lbb button.on.x{background:var(--no);border-color:var(--no)}
+.lbstat{color:var(--mut);font-size:14px}
+@media(max-width:600px){.stage{padding:0 8px}.nav{display:none}.lbb button{min-width:0;flex:1}}
+/* export */
+.ex{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;padding-bottom:60px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.box p{color:var(--mut);margin:8px 0 16px;font-size:15px}
+.box .acts{margin-top:8px}
+.prog{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden;margin-top:12px;display:none}
+.prog i{display:block;height:100%;width:0;background:var(--rose)}
+.msg{font-size:14px;margin-top:10px;color:var(--mut)}
+.msg.err{color:#ff9b8a}
+.msg.ok{color:var(--rose)}
+textarea{width:100%;min-height:160px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:14px/1.5 ui-monospace,monospace}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:500;z-index:40;display:none}
+#app{height:100%;display:flex;flex-direction:column}
+main{flex:1}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<section class="empty" id="start">
+  <div class="drop" id="drop">
+    <svg class="rings" viewBox="0 0 120 72" aria-hidden="true"><circle cx="44" cy="38" r="26" fill="none" stroke="#e8c46c" stroke-width="6"/><circle cx="76" cy="38" r="26" fill="none" stroke="#f28fa8" stroke-width="6"/><path d="M70 6l6-6 6 6-6 6z" fill="#f4ede9"/></svg>
+    <h1>Fotoselectie bruiloft</h1>
+    <p>Open de map met alle foto's. Je geeft elke foto een ja, misschien of nee, zet de gekozen foto's in de goede volgorde en slaat ze genummerd op. Je foto's blijven op je eigen computer: er wordt niets geüpload.</p>
+    <div class="acts">
+      <button class="pri" id="openDir">Kies een map</button>
+      <button id="openFiles">Kies losse foto's</button>
+      <button id="demo">Probeer met voorbeeldfoto's</button>
+    </div>
+    <p class="hint" style="margin:16px auto 0">Of sleep een map of foto's hierheen.</p>
+    <div class="steps">
+      <div><b>1. Uitzoeken</b>Ja, misschien of nee per foto, met de toetsen <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>.</div>
+      <div><b>2. Volgorde</b>Sleep de gekozen foto's op hun plek, of typ een nummer.</div>
+      <div><b>3. Opslaan</b>Genummerd in een nieuwe map, als zip, of als lijst.</div>
+    </div>
+  </div>
+  <input type="file" id="dirIn" webkitdirectory multiple hidden>
+  <input type="file" id="fileIn" accept="image/*,.heic,.heif" multiple hidden>
+</section>
+
+<div id="work" hidden style="display:flex;flex-direction:column;flex:1">
+<header class="wrap">
+  <div class="top">
+    <div>
+      <h1>Fotoselectie bruiloft</h1>
+      <div class="sub" id="folder"></div>
+    </div>
+    <div class="acts">
+      <button id="undo" title="Ongedaan maken (Ctrl+Z)">Ongedaan maken</button>
+      <button id="close">Andere map</button>
+    </div>
+  </div>
+  <div class="meter">
+    <div class="mline">
+      <span class="big" id="nKeep">0</span>
+      <span class="mstat">gekozen · doel
+        <input type="number" id="min" min="1" aria-label="Minimum aantal"> tot
+        <input type="number" id="max" min="1" aria-label="Maximum aantal"></span>
+      <span class="verdict" id="verdict"></span>
+    </div>
+    <div class="track" aria-hidden="true"><div class="fill maybe" id="fillM"></div><div class="fill" id="fill"></div><div class="zone" id="zone"></div></div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="pick" aria-selected="true">Uitzoeken</button>
+    <button role="tab" data-tab="order" aria-selected="false">Volgorde</button>
+    <button role="tab" data-tab="export" aria-selected="false">Opslaan</button>
+  </nav>
+</header>
+<main class="wrap">
+  <section id="tPick">
+    <div class="bar">
+      <div class="chips" id="filters"></div>
+      <span class="spacer"></span>
+      <label class="hint" for="sort">Sorteer</label>
+      <select id="sort"><option value="date">Op tijd gemaakt</option><option value="name">Op bestandsnaam</option></select>
+      <button class="pri" id="review">Snel beoordelen</button>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+  <section id="tOrder" hidden>
+    <div class="bar">
+      <span class="hint">Sleep foto's naar hun plek, of typ het nieuwe nummer. Klik op een foto om groot te bekijken.</span>
+      <span class="spacer"></span>
+      <label class="hint"><input type="checkbox" id="incMaybe"> Toon ook "misschien"</label>
+      <button id="byDate">Zet op tijdsvolgorde</button>
+    </div>
+    <div class="grid" id="ogrid"></div>
+  </section>
+  <section id="tExport" hidden>
+    <div class="bar"><h2 id="exTitle"></h2></div>
+    <div class="ex">
+      <div class="box">
+        <h2>In een map opslaan</h2>
+        <p>Maakt in je fotomap een nieuwe map <b>Selectie bruiloft</b> met kopieën als <b>001_naam.jpg</b>, <b>002_naam.jpg</b>… De originelen blijven onaangeroerd. Werkt in Chrome en Edge op de computer.</p>
+        <div class="acts"><button class="pri" id="saveDir">Opslaan in map</button></div>
+        <div class="prog" id="pDir"><i></i></div>
+        <div class="msg" id="mDir"></div>
+      </div>
+      <div class="box">
+        <h2>Als zip downloaden</h2>
+        <p>Eén zipbestand met alle gekozen foto's, genummerd in de goede volgorde. Handig om door te sturen naar de fotograaf of het album.</p>
+        <div class="acts"><button id="saveZip">Download zip</button></div>
+        <div class="prog" id="pZip"><i></i></div>
+        <div class="msg" id="mZip"></div>
+      </div>
+      <div class="box">
+        <h2>Lijst kopiëren</h2>
+        <p>De bestandsnamen in volgorde, om te mailen of naast de originelen te leggen.</p>
+        <textarea id="list" readonly aria-label="Lijst met gekozen foto's"></textarea>
+        <div class="acts"><button id="copy">Kopieer lijst</button><button id="saveCsv">Download als csv</button></div>
+        <div class="msg" id="mList"></div>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+</div>
+
+<div id="lb" role="dialog" aria-modal="true" aria-label="Foto bekijken">
+  <div class="lbt"><span class="n" id="lbName"></span><span class="lbstat" id="lbPos"></span><label class="hint"><input type="checkbox" id="adv" checked> Automatisch door</label><button id="lbClose">Sluiten <kbd>Esc</kbd></button></div>
+  <div class="stage"><button class="nav p" id="lbPrev" aria-label="Vorige"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 5l-7 7 7 7"/></svg></button><img id="lbImg" alt=""><button class="nav n2" id="lbNext" aria-label="Volgende"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div class="lbb" id="lbBtns"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IC = {
+  keep:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>',
+  maybe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.2-1.5 2.3"/><circle cx="12" cy="19" r=".6" fill="currentColor"/></svg>',
+  no:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  l:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 5l-7 7 7 7"/></svg>',
+  r:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 5l7 7-7 7"/></svg>'
+};
+const LBL = {keep:'Ja',maybe:'Misschien',no:'Nee'};
+const CLS = {keep:'k',maybe:'m',no:'x'};
+const IMG_RE = /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp|tiff?)$/i;
+const OUT_DIR = 'Selectie bruiloft';
+
+const S = {photos:[], byId:new Map(), order:[], folder:'', dir:null, tab:'pick', filter:'all',
+  sort:'date', min:100, max:150, view:[], cur:-1, hist:[], incMaybe:false};
+
+/* ---------- opslag ---------- */
+const key = () => 'bruiloftselectie:' + S.folder + ':' + S.photos.length;
+function persist(){
+  try{
+    const s = {};
+    for (const p of S.photos) if (p.status) s[p.id] = p.status;
+    localStorage.setItem(key(), JSON.stringify({s, o:S.order, min:S.min, max:S.max, sort:S.sort}));
+  }catch(e){}
+}
+function restore(){
+  try{
+    const d = JSON.parse(localStorage.getItem(key()) || 'null');
+    if (!d) return false;
+    for (const [id, st] of Object.entries(d.s || {})) { const p = S.byId.get(id); if (p) p.status = st; }
+    S.order = (d.o || []).filter(id => S.byId.has(id));
+    if (d.min) S.min = d.min; if (d.max) S.max = d.max; if (d.sort) S.sort = d.sort;
+    return true;
+  }catch(e){ return false; }
+}
+function snap(){
+  S.hist.push({s:S.photos.map(p => p.status), o:S.order.slice()});
+  if (S.hist.length > 200) S.hist.shift();
+}
+function undo(){
+  const h = S.hist.pop(); if (!h) return toast('Niets om ongedaan te maken');
+  S.photos.forEach((p, i) => p.status = h.s[i]); S.order = h.o;
+  persist(); renderAll(); if (S.cur >= 0) showLb();
+}
+
+/* ---------- EXIF-datum ---------- */
+async function exifDate(file){
+  try{
+    if (!/\.jpe?g$/i.test(file.name)) return null;
+    const b = new DataView(await file.slice(0, 131072).arrayBuffer());
+    if (b.getUint16(0) !== 0xFFD8) return null;
+    let o = 2;
+    while (o < b.byteLength - 4){
+      const m = b.getUint16(o), len = b.getUint16(o + 2);
+      if (m === 0xFFE1 && b.getUint32(o + 4) === 0x45786966){
+        const t = o + 10, le = b.getUint16(t) === 0x4949;
+        const u16 = x => b.getUint16(t + x, le), u32 = x => b.getUint32(t + x, le);
+        const str = (x, n) => { let s=''; for (let i=0;i<n-1;i++) s += String.fromCharCode(b.getUint8(t + x + i)); return s; };
+        const tags = ifd => { const r = {}; const n = u16(ifd); for (let i=0;i<n;i++){ const e = ifd + 2 + i*12; r[u16(e)] = {c:u32(e+4), v:u32(e+8)}; } return r; };
+        const i0 = tags(u32(4));
+        let dt = null;
+        if (i0[0x8769]){ const ex = tags(i0[0x8769].v); if (ex[0x9003]) dt = str(ex[0x9003].v, 20); }
+        if (!dt && i0[0x0132]) dt = str(i0[0x0132].v, 20);
+        const m2 = dt && dt.match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);
+        return m2 ? new Date(+m2[1], m2[2]-1, +m2[3], +m2[4], +m2[5], +m2[6]).getTime() : null;
+      }
+      if ((m & 0xFF00) !== 0xFF00) break;
+      o += 2 + len;
+    }
+  }catch(e){}
+  return null;
+}
+
+/* ---------- miniaturen ---------- */
+let tq = [], tbusy = 0;
+function queueThumbs(){ tq = S.photos.filter(p => !p.thumb && !p.bad); for (let i=0;i<3;i++) nextThumb(); }
+async function nextThumb(){
+  if (tbusy >= 3) return; const p = tq.shift(); if (!p) return; tbusy++;
+  try{
+    const bm = await createImageBitmap(p.file);
+    const sc = Math.min(1, 480 / Math.max(bm.width, bm.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bm.width*sc); c.height = Math.round(bm.height*sc);
+    c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); bm.close && bm.close();
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .82));
+    p.thumb = URL.createObjectURL(blob);
+  }catch(e){ p.bad = true; }
+  for (const img of document.querySelectorAll('[data-id="' + CSS.escape(p.id) + '"] .ph')) img.innerHTML = phHtml(p);
+  tbusy--; nextThumb();
+}
+const phHtml = p => p.thumb ? '<img src="' + p.thumb + '" alt="' + esc(p.name) + '">' : '<span class="ph-txt">' + (p.bad ? 'Voorbeeld niet beschikbaar<br>' + esc(p.name) : 'Laden…') + '</span>';
+
+/* ---------- laden ---------- */
+async function load(files, folder, dir){
+  cleanup();
+  files = files.filter(f => IMG_RE.test(f.name));
+  if (!files.length) return toast('Geen foto\'s gevonden in deze map');
+  S.folder = folder || 'Foto\'s'; S.dir = dir || null;
+  const seen = new Set();
+  S.photos = files.map(f => {
+    let id = f.webkitRelativePath || f._path || f.name;
+    while (seen.has(id)) id += '_'; seen.add(id);
+    return {id, name:f.name, file:f, date:f.lastModified || 0, status:'', thumb:''};
+  });
+  S.byId = new Map(S.photos.map(p => [p.id, p]));
+  $('#start').hidden = true; $('#work').hidden = false;
+  $('#grid').innerHTML = '<p class="hint">Foto\'s inlezen…</p>';
+  await Promise.all(S.photos.map(async p => { const d = await exifDate(p.file); if (d) p.date = d; }));
+  const had = restore();
+  sortPhotos();
+  if (!had) S.order = [];
+  S.hist = [];
+  $('#min').value = S.min; $('#max').value = S.max; $('#sort').value = S.sort;
+  $('#folder').textContent = S.folder + ' · ' + S.photos.length + ' foto\'s' + (had ? ' · eerdere keuzes teruggezet' : '');
+  setTab('pick'); queueThumbs();
+}
+function sortPhotos(){
+  const byName = (a, b) => a.name.localeCompare(b.name, 'nl', {numeric:true});
+  S.photos.sort(S.sort === 'name' ? byName : (a, b) => (a.date - b.date) || byName(a, b));
+  S.photos.forEach((p, i) => p.idx = i);
+}
+function cleanup(){
+  for (const p of S.photos) if (p.thumb) URL.revokeObjectURL(p.thumb);
+  S.photos = []; S.byId = new Map(); S.order = []; S.hist = []; tq = [];
+}
+async function walk(entry, path, out){
+  if (entry.isFile) { const f = await new Promise((r, j) => entry.file(r, j)); f._path = path + f.name; out.push(f); }
+  else if (entry.isDirectory){
+    const rd = entry.createReader(); let batch;
+    do { batch = await new Promise((r, j) => rd.readEntries(r, j)); for (const e of batch) await walk(e, path + entry.name + '/', out); } while (batch.length);
+  }
+}
+async function readHandle(dir, path, out){
+  for await (const [n, h] of dir.entries()){
+    if (h.kind === 'file' && IMG_RE.test(n)) { const f = await h.getFile(); f._path = path + n; out.push(f); }
+    else if (h.kind === 'directory' && n !== OUT_DIR) await readHandle(h, path + n + '/', out);
+  }
+}
+
+/* ---------- status ---------- */
+function setStatus(p, st){
+  snap();
+  const was = p.status;
+  p.status = (p.status === st) ? '' : st;
+  const inOrder = s => s === 'keep' || s === 'maybe';
+  if (inOrder(p.status) && !S.order.includes(p.id)){
+    // invoegen op tijdsvolgorde t.o.v. de rest
+    let at = S.order.findIndex(id => S.byId.get(id).idx > p.idx);
+    S.order.splice(at < 0 ? S.order.length : at, 0, p.id);
+  } else if (!inOrder(p.status) && inOrder(was)) S.order = S.order.filter(id => id !== p.id);
+  persist();
+}
+const kept = () => S.order.filter(id => S.byId.get(id).status === 'keep');
+const orderList = () => S.order.filter(id => { const s = S.byId.get(id).status; return s === 'keep' || (S.incMaybe && s === 'maybe'); });
+
+/* ---------- weergave ---------- */
+function renderMeter(){
+  const n = {keep:0, maybe:0, no:0, '':0}; for (const p of S.photos) n[p.status]++;
+  const tot = S.photos.length || 1, k = n.keep;
+  $('#nKeep').textContent = k;
+  const pct = x => Math.min(100, x / tot * 100) + '%';
+  $('#fill').style.width = pct(k); $('#fillM').style.width = pct(k + n.maybe);
+  $('#zone').style.left = pct(S.min); $('#zone').style.width = 'calc(' + pct(Math.max(0, S.max - S.min)) + ')';
+  let v, c;
+  if (k < S.min){ v = 'nog ' + (S.min - k) + ' nodig'; c = 'var(--gold)'; if (k + n.maybe >= S.min) v += ' · ' + n.maybe + ' twijfelgevallen'; }
+  else if (k > S.max){ v = (k - S.max) + ' te veel'; c = '#ff9b8a'; }
+  else { v = 'binnen het doel'; c = 'var(--rose)'; }
+  $('#verdict').textContent = v; $('#verdict').style.color = c;
+  $('#legend').innerHTML =
+    '<span><i class="dot" style="background:var(--rose)"></i>Ja ' + n.keep + '</span>' +
+    '<span><i class="dot" style="background:var(--gold)"></i>Misschien ' + n.maybe + '</span>' +
+    '<span><i class="dot" style="background:var(--no)"></i>Nee ' + n.no + '</span>' +
+    '<span><i class="dot" style="background:var(--panel2);border:1px solid var(--line)"></i>Nog niet bekeken ' + n[''] + '</span>';
+  const counts = {all:S.photos.length, '':n[''], keep:n.keep, maybe:n.maybe, no:n.no};
+  const F = [['all','Alle'],['','Nog niet bekeken'],['keep','Ja'],['maybe','Misschien'],['no','Nee']];
+  $('#filters').innerHTML = F.map(([k2, l]) => '<button data-f="' + k2 + '" aria-pressed="' + (S.filter === k2) + '">' + l + ' ' + counts[k2] + '</button>').join('');
+}
+function statusBtns(p){
+  return ['keep','maybe','no'].map(s => '<button class="sb ' + CLS[s] + (p.status === s ? ' on' : '') + '" data-s="' + s + '" title="' + LBL[s] + '" aria-label="' + LBL[s] + '" aria-pressed="' + (p.status === s) + '">' + IC[s] + '</button>').join('');
+}
+function renderGrid(){
+  const list = S.photos.filter(p => S.filter === 'all' || p.status === S.filter);
+  S.view = list.map(p => p.id);
+  $('#grid').innerHTML = list.length ? list.map(p =>
+    '<figure class="card ' + p.status + '" data-id="' + esc(p.id) + '"><button class="ph" data-open aria-label="Bekijk ' + esc(p.name) + '">' + phHtml(p) + '</button>' +
+    '<figcaption class="cap"><span class="n" title="' + esc(p.name) + '">' + esc(p.name) + '</span>' + statusBtns(p) + '</figcaption></figure>').join('')
+    : '<p class="hint">Geen foto\'s in deze groep.</p>';
+}
+function renderOrder(){
+  const list = orderList();
+  $('#ogrid').innerHTML = list.length ? list.map((id, i) => { const p = S.byId.get(id);
+    return '<figure class="card ' + p.status + '" draggable="true" data-id="' + esc(id) + '"><button class="ph" data-open aria-label="Bekijk ' + esc(p.name) + '">' + phHtml(p) + '</button>' +
+    '<span class="num">' + (i + 1) + '</span>' + (p.status === 'maybe' ? '<span class="badge maybe">misschien</span>' : '') +
+    '<figcaption class="ocap"><button class="sb" data-mv="-1" aria-label="Eén plek naar voren">' + IC.l + '</button>' +
+    '<input type="number" min="1" max="' + list.length + '" value="' + (i + 1) + '" data-pos aria-label="Positie van ' + esc(p.name) + '">' +
+    '<button class="sb" data-mv="1" aria-label="Eén plek naar achteren">' + IC.r + '</button><span class="n" title="' + esc(p.name) + '">' + esc(p.name) + '</span></figcaption></figure>'; }).join('')
+    : '<p class="hint">Nog geen foto\'s gekozen. Geef in "Uitzoeken" foto\'s een ja.</p>';
+}
+function renderExport(){
+  const ids = kept();
+  $('#exTitle').textContent = ids.length + ' foto\'s klaar om op te slaan' + (ids.length < S.min || ids.length > S.max ? ' (doel is ' + S.min + ' tot ' + S.max + ')' : '');
+  $('#list').value = ids.map((id, i) => outName(i, S.byId.get(id).name)).join('\n');
+  for (const b of ['#saveDir','#saveZip','#copy','#saveCsv']) $(b).disabled = !ids.length;
+}
+function renderAll(){
+  renderMeter();
+  if (S.tab === 'pick') renderGrid(); else if (S.tab === 'order') renderOrder(); else renderExport();
+}
+function setTab(t){
+  S.tab = t;
+  for (const b of document.querySelectorAll('nav.tabs button')) b.setAttribute('aria-selected', b.dataset.tab === t);
+  $('#tPick').hidden = t !== 'pick'; $('#tOrder').hidden = t !== 'order'; $('#tExport').hidden = t !== 'export';
+  renderAll();
+}
+
+/* ---------- lightbox ---------- */
+let full = '';
+function openLb(id){
+  if (S.tab === 'order') S.view = orderList();
+  S.cur = S.view.indexOf(id); if (S.cur < 0) return;
+  $('#lb').classList.add('open'); showLb(); $('#lbClose').focus();
+}
+function showLb(){
+  if (S.cur < 0) return;
+  S.cur = Math.max(0, Math.min(S.view.length - 1, S.cur));
+  const p = S.byId.get(S.view[S.cur]); if (!p) return closeLb();
+  if (full) URL.revokeObjectURL(full);
+  full = URL.createObjectURL(p.file);
+  const img = $('#lbImg'); img.src = full; img.alt = p.name; img.className = p.status;
+  img.onerror = () => { if (p.thumb) img.src = p.thumb; };
+  $('#lbName').textContent = p.name;
+  $('#lbPos').textContent = (S.cur + 1) + ' / ' + S.view.length + ' · ' + kept().length + ' gekozen';
+  $('#lbBtns').innerHTML = ['keep','maybe','no'].map((s, i) => '<button class="' + CLS[s] + (p.status === s ? ' on' : '') + '" data-s="' + s + '" aria-pressed="' + (p.status === s) + '">' + IC[s] + LBL[s] + ' <kbd>' + (i + 1) + '</kbd></button>').join('');
+  // volgende alvast laden
+  const nx = S.byId.get(S.view[S.cur + 1]); if (nx) { const pre = new Image(); pre.src = nx.thumb || ''; }
+}
+function closeLb(){
+  $('#lb').classList.remove('open'); S.cur = -1;
+  if (full) { URL.revokeObjectURL(full); full = ''; } $('#lbImg').removeAttribute('src');
+  renderAll();
+}
+function lbRate(s){
+  const p = S.byId.get(S.view[S.cur]); if (!p) return;
+  setStatus(p, s); renderMeter();
+  if ($('#adv').checked && p.status && S.cur < S.view.length - 1) S.cur++;
+  showLb();
+}
+
+/* ---------- volgorde ---------- */
+function moveTo(id, pos){
+  const list = orderList(); pos = Math.max(0, Math.min(list.length - 1, pos));
+  const target = list[pos]; if (target === id) return;
+  snap();
+  const from = S.order.indexOf(id); S.order.splice(from, 1);
+  let at = S.order.indexOf(target); if (pos > list.indexOf(id)) at++;
+  S.order.splice(at, 0, id); persist(); renderAll();
+}
+
+/* ---------- export ---------- */
+const outName = (i, name) => String(i + 1).padStart(3, '0') + '_' + name;
+async function saveDir(){
+  const m = $('#mDir'), pr = $('#pDir'), bar = pr.firstElementChild; m.className = 'msg'; m.textContent = '';
+  try{
+    let root = S.dir;
+    if (root && root.requestPermission){
+      if (await root.requestPermission({mode:'readwrite'}) !== 'granted') throw new Error('Geen toestemming om in de map te schrijven.');
+    } else {
+      if (!window.showDirectoryPicker) throw new Error('Deze browser kan niet direct in een map opslaan. Open dit bestand in Chrome of Edge op de computer, of gebruik de zip.');
+      root = await showDirectoryPicker({mode:'readwrite', id:'bruiloft'});
+    }
+    const sub = await root.getDirectoryHandle(OUT_DIR, {create:true});
+    const old = []; for await (const [n, h] of sub.entries()) if (h.kind === 'file' && /^\d{3}_/.test(n)) old.push(n);
+    for (const n of old) await sub.removeEntry(n);
+    const ids = kept(); pr.style.display = 'block';
+    for (let i = 0; i < ids.length; i++){
+      const p = S.byId.get(ids[i]);
+      const fh = await sub.getFileHandle(outName(i, p.name), {create:true});
+      const w = await fh.createWritable(); await w.write(p.file); await w.close();
+      bar.style.width = ((i + 1) / ids.length * 100) + '%'; m.textContent = (i + 1) + ' van ' + ids.length + ' opgeslagen…';
+    }
+    m.className = 'msg ok'; m.textContent = ids.length + ' foto\'s staan in de map "' + OUT_DIR + '".';
+  }catch(e){
+    if (e && e.name === 'AbortError') { m.textContent = ''; return; }
+    m.className = 'msg err';
+    m.textContent = (e && e.name === 'SecurityError') ? 'Opslaan in een map kan niet in dit venster. Download dit bestand en open het in Chrome of Edge, of gebruik de zip.' : (e && e.message || 'Opslaan mislukt.');
+  }
+}
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c; } return t; })();
+function crc32(u8){ let c = -1; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; }
+async function makeZip(items, onp){
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (let i = 0; i < items.length; i++){
+    const {name, file} = items[i];
+    const data = new Uint8Array(await file.arrayBuffer()), crc = crc32(data), nb = enc.encode(name);
+    const d = new Date(file.lastModified || Date.now());
+    const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    const date = ((Math.max(1980, d.getFullYear()) - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, time, true); h.setUint16(12, date, true); h.setUint32(14, crc, true);
+    h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nb.length, true); h.setUint16(28, 0, true);
+    parts.push(h.buffer, nb, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, time, true); c.setUint16(14, date, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true);
+    c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
+    cen.push(c.buffer, nb);
+    off += 30 + nb.length + data.length;
+    onp(i + 1, items.length);
+  }
+  let csize = 0; for (const x of cen) csize += x.byteLength;
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, items.length, true); e.setUint16(10, items.length, true);
+  e.setUint32(12, csize, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, e.buffer], {type:'application/zip'});
+}
+let dlCap = null;
+async function download(filename, blob){
+  if (window.claude && window.claude.use){
+    if (!dlCap) dlCap = await window.claude.use('downloads');
+    if (dlCap) return dlCap.save({filename, data:blob});
+    throw {code:'unavailable'};
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+const dlErr = e => e && e.code === 'declined' ? 'Download geannuleerd.' : 'Downloaden kan niet in dit venster. Download dit bestand en open het in je browser.';
+async function saveZip(){
+  const m = $('#mZip'), pr = $('#pZip'), bar = pr.firstElementChild; m.className = 'msg'; pr.style.display = 'block';
+  $('#saveZip').disabled = true;
+  try{
+    const items = kept().map((id, i) => { const p = S.byId.get(id); return {name:OUT_DIR + '/' + outName(i, p.name), file:p.file}; });
+    const blob = await makeZip(items, (a, b) => { bar.style.width = (a / b * 100) + '%'; m.textContent = 'Zip maken: ' + a + ' van ' + b + '…'; });
+    m.textContent = 'Zip klaar (' + Math.round(blob.size / 1048576) + ' MB), downloaden…';
+    await download('selectie-bruiloft.zip', blob);
+    m.className = 'msg ok'; m.textContent = 'Zip met ' + items.length + ' foto\'s gedownload.';
+  }catch(e){ m.className = 'msg err'; m.textContent = dlErr(e); }
+  $('#saveZip').disabled = false;
+}
+async function saveCsv(){
+  const m = $('#mList');
+  const q = s => '"' + String(s).replace(/"/g, '""') + '"';
+  const rows = [['nummer','nieuwe naam','origineel','map'].join(';')].concat(kept().map((id, i) => { const p = S.byId.get(id); return [i + 1, q(outName(i, p.name)), q(p.name), q(p.id)].join(';'); }));
+  try{ await download('selectie-bruiloft.csv', new Blob(['\ufeff' + rows.join('\r\n')], {type:'text/csv'})); m.className = 'msg ok'; m.textContent = 'Csv gedownload.'; }
+  catch(e){ m.className = 'msg err'; m.textContent = dlErr(e); }
+}
+async function copyList(){
+  const m = $('#mList');
+  try{ await navigator.clipboard.writeText($('#list').value); m.className = 'msg ok'; m.textContent = 'Lijst gekopieerd.'; }
+  catch(e){ $('#list').select(); m.className = 'msg'; m.textContent = 'Selecteer de tekst en kopieer met Ctrl+C.'; }
+}
+
+/* ---------- voorbeeld ---------- */
+async function demo(){
+  const files = [], scenes = [['#f5d0c5','#b86b77','Voorbereiding'],['#fbe8d0','#c99a5b','Ceremonie'],['#d9e4f0','#6b84a8','Groepsfoto'],['#f0d8e6','#a45d86','Taart'],['#2b2233','#e8c46c','Feest']];
+  const t0 = new Date(2026, 5, 13, 11, 0).getTime();
+  for (let i = 0; i < 40; i++){
+    const [a, b, label] = scenes[Math.floor(i / 8)];
+    const c = document.createElement('canvas'); c.width = 900; c.height = i % 5 === 3 ? 1200 : 600;
+    const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, c.width, c.height);
+    gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#ffffff55'; g.beginPath(); g.arc(c.width * (.3 + (i * 37 % 40) / 100), c.height * .55, c.height * .22, 0, 7); g.fill();
+    g.fillStyle = '#00000088'; g.font = '600 54px Inter, sans-serif'; g.fillText(label + ' ' + (i % 8 + 1), 40, c.height - 50);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .8));
+    files.push(new File([blob], 'IMG_' + (4100 + i) + '.jpg', {type:'image/jpeg', lastModified:t0 + i * 600000}));
+  }
+  S.min = 15; S.max = 25;
+  await load(files, 'Voorbeeldfoto\'s');
+  if (!S.photos.some(p => p.status)){ S.photos.slice(0, 18).forEach((p, i) => { p.status = i % 6 === 5 ? 'no' : i % 7 === 3 ? 'maybe' : 'keep'; if (p.status !== 'no') S.order.push(p.id); }); persist(); renderAll(); }
+  $('#folder').textContent += ' · voorbeeld, niet je eigen foto\'s';
+}
+
+/* ---------- toast ---------- */
+let tt; function toast(s){ const t = $('#toast'); t.textContent = s; t.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => t.style.display = 'none', 2600); }
+
+/* ---------- events ---------- */
+$('#openDir').onclick = async () => {
+  if (window.showDirectoryPicker){
+    try{ const d = await showDirectoryPicker({id:'bruiloft'}); const out = []; await readHandle(d, '', out); return load(out, d.name, d); }
+    catch(e){ if (e && e.name === 'AbortError') return; }
+  }
+  $('#dirIn').click();
+};
+$('#openFiles').onclick = () => $('#fileIn').click();
+$('#dirIn').onchange = e => { const f = [...e.target.files]; const root = (f[0] && f[0].webkitRelativePath.split('/')[0]) || 'Map'; load(f, root); e.target.value = ''; };
+$('#fileIn').onchange = e => { load([...e.target.files], 'Gekozen foto\'s'); e.target.value = ''; };
+$('#demo').onclick = demo;
+const drop = $('#drop');
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = async e => {
+  e.preventDefault(); drop.classList.remove('over');
+  const items = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  const out = []; let name = 'Gesleepte foto\'s';
+  if (items.length){ if (items.length === 1 && items[0].isDirectory) name = items[0].name; for (const it of items) await walk(it, '', out); }
+  else out.push(...e.dataTransfer.files);
+  load(out, name);
+};
+$('#close').onclick = () => { cleanup(); $('#work').hidden = true; $('#start').hidden = false; };
+$('#undo').onclick = undo;
+document.querySelector('nav.tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); };
+$('#filters').onclick = e => { const b = e.target.closest('[data-f]'); if (b){ S.filter = b.dataset.f; renderAll(); } };
+$('#sort').onchange = e => { S.sort = e.target.value; sortPhotos(); persist(); renderAll(); };
+$('#min').onchange = e => { S.min = Math.max(1, +e.target.value || 1); persist(); renderMeter(); };
+$('#max').onchange = e => { S.max = Math.max(S.min, +e.target.value || S.min); e.target.value = S.max; persist(); renderMeter(); };
+$('#review').onclick = () => {
+  const list = S.photos.filter(p => S.filter === 'all' || p.status === S.filter); S.view = list.map(p => p.id);
+  const first = list.find(p => !p.status) || list[0]; if (first) openLb(first.id);
+};
+$('#grid').onclick = e => {
+  const card = e.target.closest('.card'); if (!card) return; const p = S.byId.get(card.dataset.id);
+  const sb = e.target.closest('[data-s]');
+  if (sb){ setStatus(p, sb.dataset.s); renderAll(); return; }
+  if (e.target.closest('[data-open]')) openLb(p.id);
+};
+const og = $('#ogrid');
+og.onclick = e => {
+  const card = e.target.closest('.card'); if (!card) return; const id = card.dataset.id;
+  const mv = e.target.closest('[data-mv]');
+  if (mv) return moveTo(id, orderList().indexOf(id) + +mv.dataset.mv);
+  if (e.target.closest('[data-open]')) openLb(id);
+};
+og.onchange = e => { if (e.target.matches('[data-pos]')) moveTo(e.target.closest('.card').dataset.id, (+e.target.value || 1) - 1); };
+let dragId = null;
+og.ondragstart = e => { const c = e.target.closest('.card'); if (!c) return; dragId = c.dataset.id; c.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try{ e.dataTransfer.setData('text/plain', dragId); }catch(x){} };
+og.ondragend = () => { dragId = null; for (const c of og.querySelectorAll('.drag,.before,.after')) c.classList.remove('drag','before','after'); };
+og.ondragover = e => {
+  if (!dragId) return; e.preventDefault();
+  const c = e.target.closest('.card'); for (const x of og.querySelectorAll('.before,.after')) x.classList.remove('before','after');
+  if (!c || c.dataset.id === dragId) return;
+  const r = c.getBoundingClientRect(); c.classList.add(e.clientX < r.left + r.width / 2 ? 'before' : 'after');
+};
+og.ondrop = e => {
+  e.preventDefault(); const c = e.target.closest('.card'); if (!dragId || !c || c.dataset.id === dragId) return;
+  const after = c.classList.contains('after'); const list = orderList();
+  let pos = list.indexOf(c.dataset.id); const from = list.indexOf(dragId);
+  if (after && pos < from) pos++; if (!after && pos > from) pos--;
+  moveTo(dragId, pos);
+};
+$('#incMaybe').onchange = e => { S.incMaybe = e.target.checked; renderAll(); };
+$('#byDate').onclick = () => { snap(); S.order.sort((a, b) => S.byId.get(a).date - S.byId.get(b).date || S.byId.get(a).idx - S.byId.get(b).idx); persist(); renderAll(); toast('Op tijdsvolgorde gezet'); };
+$('#saveDir').onclick = saveDir; $('#saveZip').onclick = saveZip; $('#copy').onclick = copyList; $('#saveCsv').onclick = saveCsv;
+$('#lbClose').onclick = closeLb;
+$('#lbPrev').onclick = () => { S.cur--; showLb(); };
+$('#lbNext').onclick = () => { S.cur++; showLb(); };
+$('#lbBtns').onclick = e => { const b = e.target.closest('[data-s]'); if (b) lbRate(b.dataset.s); };
+let sx = null;
+$('#lb').addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, {passive:true});
+$('#lb').addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50){ S.cur += dx < 0 ? 1 : -1; showLb(); } sx = null; });
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !$('#work').hidden){ e.preventDefault(); return undo(); }
+  if (S.cur < 0) return;
+  const k = e.key.toLowerCase();
+  if (k === 'escape') closeLb();
+  else if (k === 'arrowright' || k === ' ') { e.preventDefault(); S.cur++; showLb(); }
+  else if (k === 'arrowleft') { S.cur--; showLb(); }
+  else if (k === '1' || k === 'j') lbRate('keep');
+  else if (k === '2' || k === 'm') lbRate('maybe');
+  else if (k === '3' || k === 'n' || k === 'x') lbRate('no');
+});
+addEventListener('claude:export', e => e.detail.setRows('#list', kept().map((id, i) => ({Nummer:String(i + 1), 'Nieuwe naam':outName(i, S.byId.get(id).name), Origineel:S.byId.get(id).name}))));
+}
+</script>
+</body>
+</html>
