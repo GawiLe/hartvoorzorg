@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fotoselectie bruiloft</title>
-<meta name="claude:search" content="Een fototool om uit een map met honderden trouwfoto's de beste te kiezen en ze in de juiste volgorde te zetten. Je opent een map, beoordeelt elke foto met ja, misschien of nee, sleept de gekozen foto's in volgorde en slaat ze genummerd op of downloadt ze als zip. Donkere lichtbak-stijl zoals een culling-programma voor fotografen.">
+<meta name="claude:search" content="Een fototool om uit een map met honderden trouwfoto's de beste te kiezen en ze in de juiste volgorde te zetten. Je opent een map, beoordeelt elke foto met ja, misschien of nee, sleept de gekozen foto's in volgorde en slaat ze op met hun originele naam en metadata, plus een volgordelijst, of downloadt ze als zip. Donkere lichtbak-stijl zoals een culling-programma voor fotografen.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -131,7 +131,7 @@ main{flex:1}
   <div class="drop" id="drop">
     <svg class="rings" viewBox="0 0 120 72" aria-hidden="true"><circle cx="44" cy="38" r="26" fill="none" stroke="#e8c46c" stroke-width="6"/><circle cx="76" cy="38" r="26" fill="none" stroke="#f28fa8" stroke-width="6"/><path d="M70 6l6-6 6 6-6 6z" fill="#f4ede9"/></svg>
     <h1>Fotoselectie bruiloft</h1>
-    <p>Open de map met alle foto's. Je geeft elke foto een ja, misschien of nee, zet de gekozen foto's in de goede volgorde en slaat ze genummerd op. Je foto's blijven op je eigen computer: er wordt niets geüpload.</p>
+    <p>Open de map met alle foto's. Je geeft elke foto een ja, misschien of nee, zet de gekozen foto's in de goede volgorde en slaat ze op, met hun originele namen en metadata. Je foto's blijven op je eigen computer: er wordt niets geüpload.</p>
     <div class="acts">
       <button class="pri" id="openDir">Kies een map</button>
       <button id="openFiles">Kies losse foto's</button>
@@ -141,7 +141,7 @@ main{flex:1}
     <div class="steps">
       <div><b>1. Uitzoeken</b>Ja, misschien of nee per foto, met de toetsen <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>.</div>
       <div><b>2. Volgorde</b>Sleep de gekozen foto's op hun plek, of typ een nummer.</div>
-      <div><b>3. Opslaan</b>Genummerd in een nieuwe map, als zip, of als lijst.</div>
+      <div><b>3. Opslaan</b>Originele namen en metadata, met een volgordelijst erbij. In een map, als zip, of als lijst.</div>
     </div>
   </div>
   <input type="file" id="dirIn" webkitdirectory multiple hidden>
@@ -199,24 +199,29 @@ main{flex:1}
   </section>
   <section id="tExport" hidden>
     <div class="bar"><h2 id="exTitle"></h2></div>
+    <div class="box" style="margin-bottom:16px">
+      <p style="margin:0 0 10px">Foto's worden <b>ongewijzigd</b> gekopieerd: de originele bestandsnaam en alle metadata (camera, datum en tijd, EXIF) blijven precies gelijk. De volgorde staat in het bestand <b>volgorde.csv</b> dat erbij komt.</p>
+      <label class="hint"><input type="checkbox" id="numbered"> Toch een volgnummer voor de naam zetten (001_IMG_1234.jpg). Alleen gebruiken als de fotograaf daarom vraagt.</label>
+      <div class="msg err" id="dupWarn" hidden></div>
+    </div>
     <div class="ex">
       <div class="box">
         <h2>In een map opslaan</h2>
-        <p>Maakt in je fotomap een nieuwe map <b>Selectie bruiloft</b> met kopieën als <b>001_naam.jpg</b>, <b>002_naam.jpg</b>… De originelen blijven onaangeroerd. Werkt in Chrome en Edge op de computer.</p>
+        <p>Maakt in je fotomap een map <b>Selectie bruiloft</b> met kopieën van de gekozen foto's en <b>volgorde.csv</b>. De originelen blijven onaangeroerd. Bij opnieuw opslaan wordt die map ververst. Werkt in Chrome en Edge op de computer. Let op: de datum "gewijzigd op" in Verkenner/Finder wordt de dag van kopiëren; de opnamedatum in de foto zelf blijft gelijk.</p>
         <div class="acts"><button class="pri" id="saveDir">Opslaan in map</button></div>
         <div class="prog" id="pDir"><i></i></div>
         <div class="msg" id="mDir"></div>
       </div>
       <div class="box">
         <h2>Als zip downloaden</h2>
-        <p>Eén zipbestand met alle gekozen foto's, genummerd in de goede volgorde. Handig om door te sturen naar de fotograaf of het album.</p>
+        <p>Eén zipbestand met de gekozen foto's (originele namen, metadata en bestandsdatum behouden) en <b>volgorde.csv</b>. Handig om door te sturen naar de fotograaf.</p>
         <div class="acts"><button id="saveZip">Download zip</button></div>
         <div class="prog" id="pZip"><i></i></div>
         <div class="msg" id="mZip"></div>
       </div>
       <div class="box">
         <h2>Lijst kopiëren</h2>
-        <p>De bestandsnamen in volgorde, om te mailen of naast de originelen te leggen.</p>
+        <p>De bestandsnamen in volgorde, om te mailen aan de fotograaf.</p>
         <textarea id="list" readonly aria-label="Lijst met gekozen foto's"></textarea>
         <div class="acts"><button id="copy">Kopieer lijst</button><button id="saveCsv">Download als csv</button></div>
         <div class="msg" id="mList"></div>
@@ -437,7 +442,10 @@ function renderOrder(){
 function renderExport(){
   const ids = kept();
   $('#exTitle').textContent = ids.length + ' foto\'s klaar om op te slaan' + (ids.length < S.min || ids.length > S.max ? ' (doel is ' + S.min + ' tot ' + S.max + ')' : '');
-  $('#list').value = ids.map((id, i) => outName(i, S.byId.get(id).name)).join('\n');
+  const pl = plan().rows, d = pl.filter(r => r.out !== ($('#numbered').checked ? String(r.nr).padStart(3, '0') + '_' : '') + r.p.name);
+  $('#list').value = pl.map(r => r.nr + '. ' + r.out).join('\n');
+  $('#dupWarn').hidden = !d.length;
+  $('#dupWarn').textContent = d.length ? d.length + ' foto(\'s) uit verschillende submappen hebben dezelfde naam. Die krijgen " (2)" achter de naam, anders overschrijven ze elkaar: ' + d.map(r => r.p.id).join(', ') : '';
   for (const b of ['#saveDir','#saveZip','#copy','#saveCsv']) $(b).disabled = !ids.length;
 }
 function renderAll(){
@@ -495,7 +503,21 @@ function moveTo(id, pos){
 }
 
 /* ---------- export ---------- */
-const outName = (i, name) => String(i + 1).padStart(3, '0') + '_' + name;
+function plan(){
+  const used = new Set(), num = $('#numbered').checked;
+  return {rows:kept().map((id, i) => {
+    const p = S.byId.get(id);
+    let out = num ? String(i + 1).padStart(3, '0') + '_' + p.name : p.name;
+    if (used.has(out.toLowerCase())){ const m = out.match(/^(.*?)(\.[^.]*)?$/); let k = 2; while (used.has((m[1] + ' (' + k + ')' + (m[2] || '')).toLowerCase())) k++; out = m[1] + ' (' + k + ')' + (m[2] || ''); }
+    used.add(out.toLowerCase());
+    return {nr:i + 1, out, p};
+  })};
+}
+function orderCsv(rows){
+  const q = s => '"' + String(s).replace(/"/g, '""') + '"';
+  return '\ufeff' + ['volgorde;bestandsnaam;originele naam;originele map'].concat(rows.map(r => [r.nr, q(r.out), q(r.p.name), q(r.p.id.includes('/') ? r.p.id.slice(0, r.p.id.lastIndexOf('/')) : '')].join(';'))).join('\r\n');
+}
+const IS_IMG = n => IMG_RE.test(n) || /^volgorde\.(csv|txt)$/i.test(n);
 async function saveDir(){
   const m = $('#mDir'), pr = $('#pDir'), bar = pr.firstElementChild; m.className = 'msg'; m.textContent = '';
   try{
@@ -507,16 +529,16 @@ async function saveDir(){
       root = await showDirectoryPicker({mode:'readwrite', id:'bruiloft'});
     }
     const sub = await root.getDirectoryHandle(OUT_DIR, {create:true});
-    const old = []; for await (const [n, h] of sub.entries()) if (h.kind === 'file' && /^\d{3}_/.test(n)) old.push(n);
+    const old = []; for await (const [n, h] of sub.entries()) if (h.kind === 'file' && IS_IMG(n)) old.push(n);
     for (const n of old) await sub.removeEntry(n);
-    const ids = kept(); pr.style.display = 'block';
-    for (let i = 0; i < ids.length; i++){
-      const p = S.byId.get(ids[i]);
-      const fh = await sub.getFileHandle(outName(i, p.name), {create:true});
-      const w = await fh.createWritable(); await w.write(p.file); await w.close();
-      bar.style.width = ((i + 1) / ids.length * 100) + '%'; m.textContent = (i + 1) + ' van ' + ids.length + ' opgeslagen…';
+    const rows = plan().rows; pr.style.display = 'block';
+    for (let i = 0; i < rows.length; i++){
+      const fh = await sub.getFileHandle(rows[i].out, {create:true});
+      const w = await fh.createWritable(); await w.write(rows[i].p.file); await w.close();
+      bar.style.width = ((i + 1) / rows.length * 100) + '%'; m.textContent = (i + 1) + ' van ' + rows.length + ' opgeslagen…';
     }
-    m.className = 'msg ok'; m.textContent = ids.length + ' foto\'s staan in de map "' + OUT_DIR + '".';
+    const cf = await sub.getFileHandle('volgorde.csv', {create:true}); const cw = await cf.createWritable(); await cw.write(orderCsv(rows)); await cw.close();
+    m.className = 'msg ok'; m.textContent = rows.length + ' foto\'s en volgorde.csv staan in de map "' + OUT_DIR + '".';
   }catch(e){
     if (e && e.name === 'AbortError') { m.textContent = ''; return; }
     m.className = 'msg err';
@@ -533,17 +555,19 @@ async function makeZip(items, onp){
     const d = new Date(file.lastModified || Date.now());
     const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
     const date = ((Math.max(1980, d.getFullYear()) - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    const ut = Math.floor((file.lastModified || Date.now()) / 1000);
+    const x = new DataView(new ArrayBuffer(9)); x.setUint16(0, 0x5455, true); x.setUint16(2, 5, true); x.setUint8(4, 1); x.setUint32(5, ut, true);
     const h = new DataView(new ArrayBuffer(30));
     h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
     h.setUint16(10, time, true); h.setUint16(12, date, true); h.setUint32(14, crc, true);
-    h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nb.length, true); h.setUint16(28, 0, true);
-    parts.push(h.buffer, nb, data);
+    h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nb.length, true); h.setUint16(28, 9, true);
+    parts.push(h.buffer, nb, x.buffer, data);
     const c = new DataView(new ArrayBuffer(46));
     c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
     c.setUint16(12, time, true); c.setUint16(14, date, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true);
-    c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
-    cen.push(c.buffer, nb);
-    off += 30 + nb.length + data.length;
+    c.setUint16(28, nb.length, true); c.setUint16(30, 9, true); c.setUint32(42, off, true);
+    cen.push(c.buffer, nb, x.buffer);
+    off += 30 + nb.length + 9 + data.length;
     onp(i + 1, items.length);
   }
   let csize = 0; for (const x of cen) csize += x.byteLength;
@@ -567,19 +591,19 @@ async function saveZip(){
   const m = $('#mZip'), pr = $('#pZip'), bar = pr.firstElementChild; m.className = 'msg'; pr.style.display = 'block';
   $('#saveZip').disabled = true;
   try{
-    const items = kept().map((id, i) => { const p = S.byId.get(id); return {name:OUT_DIR + '/' + outName(i, p.name), file:p.file}; });
+    const rows = plan().rows;
+    const items = rows.map(r => ({name:OUT_DIR + '/' + r.out, file:r.p.file}));
+    items.push({name:OUT_DIR + '/volgorde.csv', file:new File([orderCsv(rows)], 'volgorde.csv', {lastModified:Date.now()})});
     const blob = await makeZip(items, (a, b) => { bar.style.width = (a / b * 100) + '%'; m.textContent = 'Zip maken: ' + a + ' van ' + b + '…'; });
     m.textContent = 'Zip klaar (' + Math.round(blob.size / 1048576) + ' MB), downloaden…';
     await download('selectie-bruiloft.zip', blob);
-    m.className = 'msg ok'; m.textContent = 'Zip met ' + items.length + ' foto\'s gedownload.';
+    m.className = 'msg ok'; m.textContent = 'Zip met ' + rows.length + ' foto\'s en volgorde.csv gedownload.';
   }catch(e){ m.className = 'msg err'; m.textContent = dlErr(e); }
   $('#saveZip').disabled = false;
 }
 async function saveCsv(){
   const m = $('#mList');
-  const q = s => '"' + String(s).replace(/"/g, '""') + '"';
-  const rows = [['nummer','nieuwe naam','origineel','map'].join(';')].concat(kept().map((id, i) => { const p = S.byId.get(id); return [i + 1, q(outName(i, p.name)), q(p.name), q(p.id)].join(';'); }));
-  try{ await download('selectie-bruiloft.csv', new Blob(['\ufeff' + rows.join('\r\n')], {type:'text/csv'})); m.className = 'msg ok'; m.textContent = 'Csv gedownload.'; }
+  try{ await download('volgorde.csv', new Blob([orderCsv(plan().rows)], {type:'text/csv'})); m.className = 'msg ok'; m.textContent = 'Csv gedownload.'; }
   catch(e){ m.className = 'msg err'; m.textContent = dlErr(e); }
 }
 async function copyList(){
@@ -594,11 +618,11 @@ async function demo(){
   const t0 = new Date(2026, 5, 13, 11, 0).getTime();
   for (let i = 0; i < 40; i++){
     const [a, b, label] = scenes[Math.floor(i / 8)];
-    const c = document.createElement('canvas'); c.width = 900; c.height = i % 5 === 3 ? 1200 : 600;
+    const c = document.createElement('canvas'); c.width = 600; c.height = i % 5 === 3 ? 800 : 400;
     const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, c.width, c.height);
     gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
     g.fillStyle = '#ffffff55'; g.beginPath(); g.arc(c.width * (.3 + (i * 37 % 40) / 100), c.height * .55, c.height * .22, 0, 7); g.fill();
-    g.fillStyle = '#00000088'; g.font = '600 54px Inter, sans-serif'; g.fillText(label + ' ' + (i % 8 + 1), 40, c.height - 50);
+    g.fillStyle = '#00000088'; g.font = '600 36px Inter, sans-serif'; g.fillText(label + ' ' + (i % 8 + 1), 28, c.height - 32);
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .8));
     files.push(new File([blob], 'IMG_' + (4100 + i) + '.jpg', {type:'image/jpeg', lastModified:t0 + i * 600000}));
   }
@@ -696,7 +720,9 @@ document.addEventListener('keydown', e => {
   else if (k === '2' || k === 'm') lbRate('maybe');
   else if (k === '3' || k === 'n' || k === 'x') lbRate('no');
 });
-addEventListener('claude:export', e => e.detail.setRows('#list', kept().map((id, i) => ({Nummer:String(i + 1), 'Nieuwe naam':outName(i, S.byId.get(id).name), Origineel:S.byId.get(id).name}))));
+$('#numbered').onchange = () => { try{ localStorage.setItem('bruiloftselectie:numbered', $('#numbered').checked ? '1' : ''); }catch(e){} renderExport(); };
+try{ $('#numbered').checked = localStorage.getItem('bruiloftselectie:numbered') === '1'; }catch(e){}
+addEventListener('claude:export', e => e.detail.setRows('#list', plan().rows.map(r => ({Volgorde:String(r.nr), Bestandsnaam:r.out, 'Originele map':r.p.id}))));
 }
 </script>
 </body>
