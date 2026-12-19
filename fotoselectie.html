@@ -87,16 +87,14 @@ kbd{font:600 12px Inter,sans-serif;border:1px solid var(--line);border-bottom-wi
 .steps div{background:var(--panel2);border-radius:12px;padding:14px;font-size:14px;color:var(--mut)}
 .steps b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
 /* lightbox */
-#lb{position:fixed;inset:0;background:#0b080d;display:none;flex-direction:column;z-index:20}
+#lb{position:fixed;inset:0;height:100vh;height:100dvh;background:#0b080d;display:none;flex-direction:column;z-index:20}
 #lb.open{display:flex}
 .lbt{display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap}
 .lbt .n{flex:1;color:var(--mut);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.stage{flex:1;position:relative;display:grid;place-items:center;min-height:0;padding:0 64px}
-.stage img{position:absolute;inset:0;margin:auto;max-width:calc(100% - 128px);max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:4px;border:3px solid transparent}
-.stage img.keep{border-color:var(--rose)}
-.stage img.maybe{border-color:var(--gold)}
+.stage{flex:1 1 0;position:relative;min-height:0;overflow:hidden}
+.stage img{position:absolute;top:0;bottom:0;left:64px;right:64px;width:calc(100% - 128px);height:100%;object-fit:contain;display:block}
 .stage img.no{opacity:.45}
-.nav{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:72px;padding:0;background:#0006;border-color:#0000}
+.nav{z-index:1;position:absolute;top:50%;transform:translateY(-50%);width:48px;height:72px;padding:0;background:#0006;border-color:#0000}
 .nav.p{left:8px}.nav.n2{right:8px}
 .nav svg{width:24px;height:24px}
 .lbb{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:12px 16px 18px}
@@ -106,7 +104,7 @@ kbd{font:600 12px Inter,sans-serif;border:1px solid var(--line);border-bottom-wi
 .lbb button.on.m{background:var(--gold);color:#2a210a;border-color:var(--gold)}
 .lbb button.on.x{background:var(--no);border-color:var(--no)}
 .lbstat{color:var(--mut);font-size:14px}
-@media(max-width:600px){.stage{padding:0 8px}.stage img{max-width:calc(100% - 16px)}.nav{display:none}.lbb button{min-width:0;flex:1}}
+@media(max-width:600px){.stage img{left:8px;right:8px;width:calc(100% - 16px)}.nav{display:none}.lbb button{min-width:0;flex:1}}
 /* export */
 .ex{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;padding-bottom:60px}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
@@ -137,7 +135,7 @@ main{flex:1}
       <button id="openFiles">Kies losse foto's</button>
       <button id="demo">Probeer met voorbeeldfoto's</button>
     </div>
-    <p class="hint" style="margin:16px auto 0">Of sleep een map of foto's hierheen.</p>
+    <p class="hint" style="margin:16px auto 0">Of sleep een map of foto's hierheen. · versie 3</p>
     <div class="steps">
       <div><b>1. Uitzoeken</b>Ja, misschien of nee per foto, met de toetsen <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>.</div>
       <div><b>2. Volgorde</b>Sleep de gekozen foto's op hun plek, of typ een nummer.</div>
